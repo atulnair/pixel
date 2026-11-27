@@ -11,7 +11,6 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 class UsageReport extends Page
