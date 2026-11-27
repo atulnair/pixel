@@ -50,6 +50,16 @@ Then set the key’s webhook URL to `https://<tunnel>/webhooks/pixelforge`.
 
 **Pixelforge account email:** `atul.pixelforge.assessment@gmail.com`
 
+## Public demo URL
+
+Local Valet is linked at **https://pixel.test**.
+
+Current public tunnel (keep `cloudflared`/`ngrok` running):
+
+`https://d008-202-173-126-173.ngrok-free.app`
+
+Ngrok free interstitial may appear in a browser; API/webhook calls work. For a permanent host, deploy with the included `Dockerfile` + `fly.toml` (`fly launch` / Laravel Cloud) and point a **second** Pixelforge API key’s webhook at `https://<host>/webhooks/pixelforge`.
+
 ## Features
 
 1. **Generate** — prompt / size / quality / reference URLs with live max estimate
