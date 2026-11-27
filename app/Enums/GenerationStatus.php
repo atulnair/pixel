@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Enums;
+
+enum GenerationStatus: string
+{
+    case PendingSubmit = 'pending_submit';
+    case Queued = 'queued';
+    case Processing = 'processing';
+    case Succeeded = 'succeeded';
+    case Failed = 'failed';
+
+    public function isTerminal(): bool
+    {
+        return $this === self::Succeeded || $this === self::Failed;
+    }
+
+    /**
+     * Rank used to enforce monotonic status updates (never move backwards).
+     */
+    public function rank(): int
+    {
+        return match ($this) {
+            self::PendingSubmit => 0,
+            self::Queued => 1,
+            self::Processing => 2,
+            self::Succeeded, self::Failed => 3,
+        };
+    }
+
+    public function canTransitionTo(self $next): bool
+    {
+        if ($this->isTerminal()) {
+            return false;
+        }
+
+        return $next->rank() >= $this->rank();
+    }
+}
