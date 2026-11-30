@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { Coins, History, ImagePlus, LayoutGrid, Shield } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Coins, History, ImagePlus, Shield } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -14,20 +15,12 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
-import { computed } from 'vue';
-import { usePage } from '@inertiajs/vue3';
 
 const page = usePage();
 
 const mainNavItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
         {
             title: 'Generate',
             href: '/generations/create',
@@ -57,6 +50,15 @@ const mainNavItems = computed<NavItem[]>(() => {
 });
 
 const footerNavItems: NavItem[] = [];
+
+const balanceDisplay = computed(() => {
+    const user = page.props.auth?.user as
+        | { credit_balance_display?: string }
+        | null
+        | undefined;
+
+    return user?.credit_balance_display ?? null;
+});
 </script>
 
 <template>
@@ -65,12 +67,19 @@ const footerNavItems: NavItem[] = [];
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link href="/generations/create">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
+            <p
+                v-if="balanceDisplay"
+                class="text-muted-foreground group-data-[collapsible=icon]:hidden px-2 pb-1 text-xs"
+            >
+                Balance
+                <span class="text-foreground font-medium tabular-nums">{{ balanceDisplay }}</span>
+            </p>
         </SidebarHeader>
 
         <SidebarContent>

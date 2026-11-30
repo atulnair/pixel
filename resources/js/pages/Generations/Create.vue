@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { dashboard } from '@/routes';
 
 type Pricing = {
     rates: Record<string, string>;
@@ -30,10 +30,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Generate', href: '/generations/create' },
-        ],
+        breadcrumbs: [{ title: 'Generate', href: '/generations/create' }],
     },
 });
 
@@ -50,13 +47,14 @@ const canAfford = ref(true);
 const estimating = ref(false);
 let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 
+const charCount = computed(() => [...form.prompt].length);
+
 function formatNanodollars(nano: number): string {
-    const dollars = nano / 1_000_000_000;
-    return `$${dollars.toFixed(6)}`;
+    return `$${(nano / 1_000_000_000).toFixed(6)}`;
 }
 
 function localEstimate(): { user: number; provider: number } {
-    const chars = [...form.prompt].length;
+    const chars = charCount.value;
     const textEst = Math.ceil(chars / props.pricing.tokens.characters_per_text_token);
     const maxText = Math.ceil(textEst * (1 + props.pricing.tokens.text_token_variance));
     const refs = form.reference_images.filter((u) => u.trim() !== '');
@@ -64,8 +62,10 @@ function localEstimate(): { user: number; provider: number } {
     const outputTokens = props.pricing.tokens.output[form.quality]?.[form.size] ?? 0;
     const reasoningMax = props.pricing.tokens.reasoning[form.quality]?.max ?? 0;
 
-    const rate = (key: string) => BigInt(Math.round(parseFloat(props.pricing.rates[key] || '0') * 1_000_000_000));
-    const cost = (tokens: number, rateNano: bigint) => Number((BigInt(tokens) * rateNano) / 1_000_000n);
+    const rate = (key: string) =>
+        BigInt(Math.round(parseFloat(props.pricing.rates[key] || '0') * 1_000_000_000));
+    const cost = (tokens: number, rateNano: bigint) =>
+        Number((BigInt(tokens) * rateNano) / 1_000_000n);
 
     const provider =
         cost(maxText, rate('input_text_tokens')) +
@@ -73,9 +73,7 @@ function localEstimate(): { user: number; provider: number } {
         cost(outputTokens, rate('output_tokens')) +
         cost(reasoningMax, rate('reasoning_tokens'));
 
-    const user = Math.floor((provider * 5) / 4);
-
-    return { user, provider };
+    return { user: Math.floor((provider * 5) / 4), provider };
 }
 
 async function refreshEstimate() {
@@ -93,7 +91,8 @@ async function refreshEstimate() {
 
     estimating.value = true;
     try {
-        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)
+            ?.content;
         const res = await fetch('/generations/estimate', {
             method: 'POST',
             headers: {
@@ -157,28 +156,34 @@ function submit() {
             ...data,
             reference_images: data.reference_images.filter((u) => u.trim() !== ''),
         }))
-        .post('/generations');
+        .post('/generations', {
+            onError: (errors) => {
+                const message = errors.prompt || Object.values(errors)[0];
+                if (message) {
+                    toast.error(String(message));
+                }
+            },
+        });
 }
 </script>
 
 <template>
-    <Head title="Generate image" />
+    <Head title="Generate" />
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <Heading
-                title="Generate an image"
-                description="Write a prompt, pick size and quality. We show a worst-case estimate (Pixelforge cost + 25%) before you submit."
-            />
-            <div class="rounded-lg border border-sidebar-border/70 px-4 py-3 text-sm dark:border-sidebar-border">
-                <div class="text-muted-foreground">Balance</div>
-                <div class="text-lg font-medium">{{ credit_balance_display }}</div>
-            </div>
-        </div>
+        <Heading
+            title="Generate an image"
+            description="Write a prompt, choose size and quality. The estimate is a worst-case max (provider + 25%). Failures cost nothing."
+        />
 
         <form class="mx-auto flex w-full max-w-2xl flex-col gap-6" @submit.prevent="submit">
             <div class="grid gap-2">
-                <Label for="prompt">Prompt</Label>
+                <div class="flex items-center justify-between gap-3">
+                    <Label for="prompt">Prompt</Label>
+                    <span class="text-muted-foreground text-xs tabular-nums">
+                        {{ charCount }} / 4000
+                    </span>
+                </div>
                 <textarea
                     id="prompt"
                     v-model="form.prompt"
@@ -243,27 +248,45 @@ function submit() {
                 </div>
             </div>
 
-            <div class="rounded-lg border border-sidebar-border/70 bg-muted/30 p-4 dark:border-sidebar-border">
-                <div class="text-sm text-muted-foreground">Estimated cost (max)</div>
-                <div class="mt-1 text-2xl font-semibold tracking-tight">
-                    {{ estimateDisplay ?? '—' }}
+            <div class="border-sidebar-border/70 bg-muted/30 space-y-3 rounded-lg border p-4 dark:border-sidebar-border">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <div class="text-muted-foreground text-xs uppercase tracking-wide">
+                            You pay (max)
+                        </div>
+                        <div class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                            {{ estimateDisplay ?? '—' }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-muted-foreground text-xs uppercase tracking-wide">
+                            Provider estimate
+                        </div>
+                        <div class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                            {{ providerDisplay ?? '—' }}
+                        </div>
+                    </div>
                 </div>
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Provider estimate
-                    <span class="font-medium text-foreground">{{ providerDisplay ?? '—' }}</span>
-                    + 25% markup. Actual cost is set when the generation succeeds; failures are free.
+                <p class="text-muted-foreground text-sm">
+                    Provider + 25% markup. Final charge is set when the generation succeeds. Failed
+                    generations are free and refund any hold.
                 </p>
-                <p v-if="!canAfford && form.prompt.trim()" class="mt-2 text-sm text-destructive">
-                    Not enough credits. Buy more before generating.
+                <p v-if="!canAfford && form.prompt.trim()" class="text-destructive text-sm">
+                    Not enough credits for this estimate.
+                    <Link href="/credits" class="underline">Buy credits</Link>
+                    before generating.
                 </p>
             </div>
 
-            <div class="flex gap-3">
+            <div class="flex flex-wrap gap-3">
                 <Button type="submit" :disabled="submitDisabled">
                     {{ form.processing ? 'Submitting…' : 'Generate' }}
                 </Button>
                 <Button type="button" variant="outline" as-child>
-                    <a href="/credits">Buy credits</a>
+                    <Link href="/credits">Buy credits</Link>
+                </Button>
+                <Button type="button" variant="ghost" as-child>
+                    <Link href="/generations">History</Link>
                 </Button>
             </div>
         </form>

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { dashboard } from '@/routes';
 
 type Generation = {
     id: number;
@@ -32,28 +31,73 @@ const props = defineProps<{
 defineOptions({
     layout: {
         breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
             { title: 'History', href: '/generations' },
             { title: 'Details', href: '/generations' },
         ],
     },
 });
 
+const openStatuses = ['pending_submit', 'queued', 'processing'];
+const isOpen = computed(() => openStatuses.includes(props.generation.status));
+
 let timer: ReturnType<typeof setInterval> | null = null;
 
+function stopPolling() {
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+    }
+}
+
+function startPolling() {
+    stopPolling();
+    timer = setInterval(() => {
+        router.reload({ only: ['generation', 'credit_balance_display'] });
+    }, 3000);
+}
+
 onMounted(() => {
-    if (['pending_submit', 'queued', 'processing'].includes(props.generation.status)) {
-        timer = setInterval(() => {
-            router.reload({ only: ['generation', 'credit_balance_display'] });
-        }, 3000);
+    if (isOpen.value) {
+        startPolling();
     }
 });
 
-onUnmounted(() => {
-    if (timer) {
-        clearInterval(timer);
+watch(isOpen, (open) => {
+    if (open) {
+        startPolling();
+    } else {
+        stopPolling();
     }
 });
+
+onUnmounted(() => stopPolling());
+
+function statusLabel(status: string): string {
+    switch (status) {
+        case 'pending_submit':
+            return 'Submitting';
+        case 'queued':
+            return 'Queued';
+        case 'processing':
+            return 'Processing';
+        case 'succeeded':
+            return 'Succeeded';
+        case 'failed':
+            return 'Failed';
+        default:
+            return status;
+    }
+}
+
+function actualDisplay(): string {
+    if (props.generation.actual_cost_display !== null) {
+        return props.generation.actual_cost_display;
+    }
+    if (props.generation.status === 'failed') {
+        return '$0.000000';
+    }
+    return '—';
+}
 </script>
 
 <template>
@@ -61,7 +105,10 @@ onUnmounted(() => {
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading :title="`Generation #${generation.id}`" :description="generation.pixelforge_id ?? 'Awaiting provider id'" />
+            <Heading
+                :title="`Generation #${generation.id}`"
+                :description="generation.pixelforge_id ?? 'Awaiting provider id'"
+            />
             <Button variant="outline" as-child>
                 <Link href="/generations">Back to history</Link>
             </Button>
@@ -75,36 +122,39 @@ onUnmounted(() => {
                     :alt="generation.prompt"
                     class="max-h-[512px] w-full object-contain"
                 />
-                <span v-else class="text-muted-foreground text-sm">{{ generation.status }}</span>
+                <span v-else class="text-muted-foreground text-sm">{{
+                    statusLabel(generation.status)
+                }}</span>
             </div>
 
             <div class="space-y-4 text-sm">
                 <div class="flex items-center gap-2">
-                    <Badge>{{ generation.status }}</Badge>
-                    <span class="text-muted-foreground">{{ generation.size }} · {{ generation.quality }}</span>
+                    <Badge>{{ statusLabel(generation.status) }}</Badge>
+                    <span class="text-muted-foreground"
+                        >{{ generation.size }} · {{ generation.quality }}</span
+                    >
                 </div>
                 <p class="whitespace-pre-wrap">{{ generation.prompt }}</p>
                 <dl class="grid grid-cols-2 gap-3">
                     <div>
-                        <dt class="text-muted-foreground">Estimated</dt>
-                        <dd class="font-medium">{{ generation.estimated_cost_display }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-muted-foreground">Actual (you)</dt>
-                        <dd class="font-medium">
-                            {{
-                                generation.actual_cost_display ??
-                                (generation.status === 'failed' ? '$0.000000' : '—')
-                            }}
+                        <dt class="text-muted-foreground">Estimated (you)</dt>
+                        <dd class="font-medium tabular-nums">
+                            {{ generation.estimated_cost_display }}
                         </dd>
                     </div>
                     <div>
+                        <dt class="text-muted-foreground">Actual (you)</dt>
+                        <dd class="font-medium tabular-nums">{{ actualDisplay() }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-muted-foreground">Provider cost</dt>
-                        <dd class="font-medium">{{ generation.provider_cost_display ?? '—' }}</dd>
+                        <dd class="font-medium tabular-nums">
+                            {{ generation.provider_cost_display ?? '—' }}
+                        </dd>
                     </div>
                     <div>
                         <dt class="text-muted-foreground">Your balance</dt>
-                        <dd class="font-medium">{{ credit_balance_display }}</dd>
+                        <dd class="font-medium tabular-nums">{{ credit_balance_display }}</dd>
                     </div>
                 </dl>
                 <p v-if="generation.error_message" class="text-destructive">
