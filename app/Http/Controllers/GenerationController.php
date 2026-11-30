@@ -45,7 +45,7 @@ class GenerationController extends Controller
         return Inertia::render('Generations/Index', [
             'generations' => $generations,
             'credit_balance' => $user->credit_balance,
-            'credit_balance_display' => Money::formatDisplay($user->credit_balance),
+            'credit_balance_display' => Money::formatBalance($user->credit_balance),
         ]);
     }
 
@@ -56,7 +56,7 @@ class GenerationController extends Controller
 
         return Inertia::render('Generations/Create', [
             'credit_balance' => $user->credit_balance,
-            'credit_balance_display' => Money::formatDisplay($user->credit_balance),
+            'credit_balance_display' => Money::formatBalance($user->credit_balance),
             'sizes' => ['1024x1024', '1536x1024', '1024x1536'],
             'qualities' => ['low', 'medium', 'high'],
             'pricing' => [
@@ -121,7 +121,7 @@ class GenerationController extends Controller
         return Inertia::render('Generations/Show', [
             'generation' => $generation->toInertiaArray(),
             'credit_balance' => $request->user()->credit_balance,
-            'credit_balance_display' => Money::formatDisplay($request->user()->credit_balance),
+            'credit_balance_display' => Money::formatBalance($request->user()->credit_balance),
         ]);
     }
 }

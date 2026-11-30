@@ -79,9 +79,14 @@ final class Money
         return $negative ? "-{$formatted}" : $formatted;
     }
 
-    public static function formatDisplay(int $nanodollars): string
+    public static function formatDisplay(int $nanodollars, int $decimals = 6): string
     {
-        return '$'.self::formatUsd($nanodollars, 6);
+        return '$'.self::formatUsd($nanodollars, $decimals);
+    }
+
+    public static function formatBalance(int $nanodollars): string
+    {
+        return self::formatDisplay($nanodollars, 2);
     }
 
     public static function dollarsToNanodollars(int|float|string $dollars): int

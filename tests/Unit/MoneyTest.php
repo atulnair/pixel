@@ -12,6 +12,12 @@ it('formats nanodollars back to usd strings', function () {
     expect(Money::formatUsd(5_000_000_000))->toBe('5.000000000');
 });
 
+it('formats balances to two decimals and packs without decimals', function () {
+    expect(Money::formatBalance(9_949_734_000))->toBe('$9.94');
+    expect(Money::formatDisplay(5_000_000_000, 0))->toBe('$5');
+    expect(Money::formatDisplay(10_000_000_000, 0))->toBe('$10');
+});
+
 it('computes token costs without float drift', function () {
     // 6450 tokens at $40.00 / 1M = 0.258000000
     expect(Money::tokenCostNanodollars(6450, '40.00'))->toBe(258_000_000);

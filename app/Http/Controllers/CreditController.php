@@ -25,7 +25,7 @@ class CreditController extends Controller
                 'amount_display' => Money::formatDisplay($tx->amount),
                 'type' => $tx->type->value,
                 'balance_after' => $tx->balance_after,
-                'balance_after_display' => Money::formatDisplay($tx->balance_after),
+                'balance_after_display' => Money::formatBalance($tx->balance_after),
                 'description' => $tx->description,
                 'generation_id' => $tx->generation_id,
                 'created_at' => $tx->created_at?->toIso8601String(),
@@ -33,11 +33,11 @@ class CreditController extends Controller
 
         return Inertia::render('Credits/Index', [
             'credit_balance' => $user->credit_balance,
-            'credit_balance_display' => Money::formatDisplay($user->credit_balance),
+            'credit_balance_display' => Money::formatBalance($user->credit_balance),
             'packs' => collect(CreditService::PACKS)->map(fn ($nano, $dollars) => [
                 'dollars' => (int) $dollars,
                 'amount' => $nano,
-                'display' => Money::formatDisplay($nano),
+                'display' => Money::formatDisplay($nano, 0),
             ])->values(),
             'transactions' => $transactions,
         ]);

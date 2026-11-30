@@ -44,7 +44,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user ? [
                     ...$user->only(['id', 'name', 'email', 'email_verified_at', 'credit_balance']),
-                    'credit_balance_display' => Money::formatDisplay((int) $user->credit_balance),
+                    'credit_balance_display' => Money::formatBalance((int) $user->credit_balance),
                     'is_admin' => $user->isAdmin(),
                     'admin_role' => $user->adminRole()?->value,
                 ] : null,
