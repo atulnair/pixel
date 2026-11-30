@@ -11,7 +11,7 @@ Route::post('/webhooks/pixelforge', PixelforgeWebhookController::class)
     ->name('webhooks.pixelforge');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::redirect('dashboard', '/generations/create')->name('dashboard');
 
     Route::get('/generations', [GenerationController::class, 'index'])->name('generations.index');
     Route::get('/generations/create', [GenerationController::class, 'create'])->name('generations.create');
