@@ -46,3 +46,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Local QA notes and deploy credential dumps (do not publish)
+/test.md
+/deploy.md
