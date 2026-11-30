@@ -37,6 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
+                // Discovered chart/stats widgets render first; account card last.
                 AccountWidget::class,
             ])
             ->middleware([
